@@ -1,0 +1,37 @@
+name: Bug report
+description: Something does not work after flashing
+body:
+  - type: checkboxes
+    attributes:
+      label: Before you post
+      options:
+        - label: I have a backup of my boot image and can restore it
+          required: true
+        - label: My device is a Galaxy A52s 5G (SM-A528B)
+          required: true
+  - type: input
+    attributes:
+      label: ROM and Android version
+      placeholder: "Infinity-X, Android 17"
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Zip / release you flashed
+      placeholder: "ShadowNexus-A528B-v1.0.zip (SHA-256 checked: yes/no)"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Output of snk-check.sh
+      description: Run `su -c "sh snk-check.sh"` and paste everything.
+      render: text
+  - type: textarea
+    attributes:
+      label: dmesg / logcat excerpt (if boot or a module failed)
+      render: text

@@ -1,0 +1,43 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shell syntax
+        run: |
+          for f in installer/update-binary module/shadownexus_tuning/*.sh tests/*.sh tools/*.sh; do
+            sh -n "$f" || { echo "syntax error in $f"; exit 1; }
+          done
+
+      - name: Unit tests
+        run: |
+          sh tests/test_abi_check.sh
+          sh tests/test_tuning.sh
+
+      - name: Repository sanity
+        run: |
+          python3 - <<'PY'
+          import glob, os, sys, yaml
+          bad = False
+          for f in glob.glob(".github/workflows/*.yml"):
+              yaml.safe_load(open(f))
+          for root in ("installer", "module", "tests", "tools", ".github"):
+              for d, _, fs in os.walk(root):
+                  for n in fs:
+                      p = os.path.join(d, n)
+                      if b"\r" in open(p, "rb").read():
+                          print("CRLF in", p); bad = True
+          for i, line in enumerate(open("installer/banner.txt", encoding="utf-8").read().splitlines()):
+              if len(line) != 48:
+                  print("banner line", i + 1, "has width", len(line)); bad = True
+          if not os.path.exists("abi/baseline.symvers.gz"):
+              print("missing abi/baseline.symvers.gz"); bad = True
+          sys.exit(1 if bad else 0)
+          PY

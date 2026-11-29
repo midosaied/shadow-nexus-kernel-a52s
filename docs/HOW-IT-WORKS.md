@@ -46,7 +46,11 @@ Debug options such as `DEBUG_LIST` would remove/alter `__list_add_valid`, which 
 
 `patches/mglru-backport-5.4.patch` is the single squashed commit (44 files, mostly `mm/vmscan.c`) from the GPL-2.0 ghost_kernel_a52s_5g tree, with docs, x86 and vendor-defconfig hunks removed. Our source tree has CRLF line endings in many files, so it is applied with `git apply --ignore-whitespace` after the KernelSU patch. The workflow then sets `LRU_GEN` and `LRU_GEN_ENABLED`.
 
-Status: the patch applies on top of the KernelSU patch and the touched files compile with clang 18 on a local configuration. It has **not** been booted or benchmarked, and it changes core structures (`mm_struct`, `lruvec`, page-flag layout), so it may change exported-symbol CRCs. The ABI guard decides: if it fails, do not flash that build.
+Status: the patch applies on top of the KernelSU patch and the touched files compile. **First CI test result: the ABI guard FAILED** (9,259 of 13,940 exported-symbol CRCs changed, none removed or added). MGLRU adds fields to core structures (`task_struct`, `mm_struct`, `lruvec`, `pglist_data`, `mem_cgroup`) and bits to the page-flag layout, and almost every exported symbol transitively depends on them. A build like that must not be flashed on top of the stock prebuilt vendor modules; they would refuse to load.
+
+Why ghost can ship it: it replaces the base images (including the modules) with ones built against its own kernel. This project deliberately keeps your ROM's vendor modules, so its ABI is frozen.
+
+Hiding the new fields from `genksyms` (`#ifndef __GENKSYMS__`) would make the guard pass, but it would only hide the problem: the guard checks CRCs, not struct layout, and shifted offsets could break modules silently. It is therefore not done. The `mglru` input stays as an experiment for research builds only.
 
 ## 8. Recovery installer
 
