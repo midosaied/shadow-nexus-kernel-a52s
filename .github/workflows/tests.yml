@@ -20,6 +20,7 @@ jobs:
         run: |
           sh tests/test_abi_check.sh
           sh tests/test_tuning.sh
+          sh tests/test_check_uapi.sh
 
       - name: Repository sanity
         run: |

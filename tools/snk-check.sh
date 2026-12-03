@@ -32,6 +32,12 @@ for s in ksu_handle_execveat ksu_handle_faccessat ksu_handle_stat ksu_handle_vfs
   sym "$s" && ok "symbol $s" || bad "missing symbol $s"
 done
 if [ -x /data/adb/ksud ]; then info "ksud: $(/data/adb/ksud --version 2>&1 | head -1)"; ok "ksud present"; else bad "/data/adb/ksud missing"; fi
+if [ -x /data/adb/ksud ]; then
+  DRV=$(/data/adb/ksud debug version 2>&1 | grep -io 'Kernel Version: *[0-9]*' | grep -o '[0-9]*$' | head -1)
+  if [ -n "$DRV" ]; then info "kernel driver version code: $DRV"; ok "KernelSU driver answers (ksud debug version)"
+  info "manager check: the number after the dash on the manager's Home card (e.g. 33355-5) must equal the kernel card's (e.g. 33314-5); see docs/MANAGER-COMPAT.md"
+  else bad "KernelSU driver did not answer 'ksud debug version' (manager will show Unsupported / Not integrated)"; fi
+fi
 
 sect "Zygisk Next / Vector"
 if ps -A 2>/dev/null | grep -q "[z]n-daemon"; then ok "zn-daemon running"; else warn "zn-daemon not running (ignore if you do not use Zygisk Next)"; fi

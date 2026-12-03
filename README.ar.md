@@ -60,6 +60,7 @@
 |---|---|
 | البوت ومدير KernelSU-Next ورموز الـ hooks ونشاطها الفعلي | اتجرّب على جهاز واحد |
 | Zygisk Next + Vector بعد ريبوت عادي | اتجرّب على جهاز واحد |
+| توافق المدير مع الدرايفر (uapi) | الـ pin القديم `e5f5ec9` (uapi 6) **ماطابقش** المدير المنشور v3.4.2 (uapi 5): تابات Superuser وModules بتختفي. الـ pin الجديد `465490a` (uapi 5) **لسه محتاج تجربة على الجهاز**. التفاصيل: [docs/MANAGER-COMPAT.md](docs/MANAGER-COMPAT.md) |
 | BBR الافتراضي، وCAKE وTTL وHL، وخيار VID/PID | اتجرّب على جهاز واحد (إعدادات وتشغيل) |
 | مثبّت الريكفري (باك أب، إعادة تغليف، تحقق) | اتجرّب على جهاز واحد |
 | فحص `snk-check.sh` | 22 نجاح / 0 تحذير / 0 فشل على الجهاز المجرّب |
@@ -101,6 +102,7 @@
 - [الاختبار والقياس](docs/TESTING.md)
 - [التوافق](docs/COMPATIBILITY.md)
 - [الأسئلة الشائعة](docs/FAQ.md)
+- [توافق المدير مع الدرايفر](docs/MANAGER-COMPAT.md)
 - [حل المشاكل](docs/TROUBLESHOOTING.md)
 - [ABI guard](docs/ABI-GUARD.md)
 - [موديول التيونينج](docs/TUNING-MODULE.md)

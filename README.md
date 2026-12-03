@@ -58,6 +58,7 @@ The problem it solves: with the usual KernelSU-Next **kprobes** hooking, boot-st
 |---|---|
 | Boot, KernelSU-Next manager, manual-hook symbols and live hook activity | Verified on one device |
 | Zygisk Next + Vector start after a normal reboot | Verified on one device |
+| Manager/driver match (uapi) | Previous pin `e5f5ec9` (uapi 6) did **not** match released manager v3.4.2 (uapi 5): Superuser/Modules tabs hidden. New default pin `465490a` (uapi 5) **pending device verification**. See [docs/MANAGER-COMPAT.md](docs/MANAGER-COMPAT.md) |
 | BBR default, CAKE / TTL / HL compiled in, Samsung VID/PID option | Verified on one device (config and runtime) |
 | Recovery installer (backup, repack, verify) | Verified on one device |
 | `snk-check.sh` health check | 22 pass / 0 warn / 0 fail on the tested device |
@@ -99,6 +100,7 @@ Fork this repo and run **Actions -> Build Shadow Nexus Kernel (a52sxq) -> Run wo
 - [Testing and measuring](docs/TESTING.md)
 - [Compatibility](docs/COMPATIBILITY.md)
 - [FAQ](docs/FAQ.md)
+- [Manager compatibility](docs/MANAGER-COMPAT.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [ABI guard](docs/ABI-GUARD.md)
 - [Tuning module](docs/TUNING-MODULE.md)

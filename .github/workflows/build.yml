@@ -16,8 +16,11 @@ on:
         description: "Pin the kernel source to this full commit SHA (empty = branch tip). Default = the commit the device-tested build used"
         default: "7a71935c393b24dbe23b3caf7eb37cdf64aa820b"
       ksun_ref:
-        description: "KernelSU-Next commit/branch (must come from the 'legacy' line for manual hooks)"
-        default: "e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a"
+        description: "KernelSU-Next commit (must come from the 'legacy' line for manual hooks). Default 465490a = driver uapi 5, matches manager v3.4.2"
+        default: "465490a26667ba4cf00b3be975a7e28e53978829"
+      manager_uapi:
+        description: "uapi level of the KernelSU-Next manager you run (the number after the dash in its version, e.g. 33355-5). Build fails if the driver differs. Empty = skip the check"
+        default: "5"
       tweaks:
         description: "Network tweaks: BBR + fq_codel default"
         type: boolean
@@ -117,6 +120,10 @@ jobs:
             echo "::error::KernelSU-Next is at $GOT but ksun_ref pins $REF"; exit 1
           fi
           echo "KSUN_COMMIT=$GOT" >> "$GITHUB_ENV"
+          # Driver/manager compatibility guard: the manager hides Superuser/Modules unless uapi levels are equal
+          HDR=$(find KernelSU-Next/ -path '*uapi/supercall.h' | head -1)
+          sh "$GITHUB_WORKSPACE/tools/check_uapi.sh" "$HDR" "${{ inputs.manager_uapi }}"
+          echo "KSUN_UAPI=$(sh "$GITHUB_WORKSPACE/tools/check_uapi.sh" "$HDR" | sed 's/.*: //')" >> "$GITHUB_ENV"
           echo "KERNEL_COMMIT=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
 
       - name: Configure
@@ -207,7 +214,7 @@ jobs:
             echo "Shadow Nexus Kernel ${VERSION}"
             echo "date          : ${DATE}"
             echo "kernel source : ${{ inputs.kernel_repo }} @ ${{ inputs.kernel_branch }} (${KERNEL_COMMIT})"
-            echo "KernelSU-Next : ${KSUN_COMMIT}"
+            echo "KernelSU-Next : ${KSUN_COMMIT} (driver uapi ${KSUN_UAPI}; use a manager with the same number after the dash)"
             echo "options       : tweaks=${{ inputs.tweaks }} userfaultfd_disabled=${{ inputs.disable_userfaultfd }} usb_extra=${{ inputs.usb_extra }} wq_power_efficient=${{ inputs.wq_power_efficient }} mglru=${{ inputs.mglru }}"
             echo "${KREL}"
           } > pkg/build-info.txt
@@ -243,3 +250,4 @@ jobs:
             Shadow Nexus Kernel ${{ inputs.version }} for Galaxy A52s 5G (SM-A528B).
             Flash `ShadowNexus-A528B-*.zip` from recovery. Optional: install `ShadowNexus-Tuning-*.zip` from KernelSU-Next.
             Read the README (backup your boot partition first). Verify with `SHA256SUMS`.
+            KernelSU-Next driver uapi: ${{ env.KSUN_UAPI }}. The manager must show the same number after the dash in its version (see docs/MANAGER-COMPAT.md).

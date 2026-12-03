@@ -6,6 +6,8 @@
 | Build: `implicit declaration of ksu_handle_*` | extern inside a disabled `#ifdef` | Use the provided patch unmodified |
 | Link: `undefined symbol: path_umount` | Missing backport | Patch must include `fs/namespace.c` and `fs/internal.h` parts |
 | Zygisk Next / Vector not running after reboot | Built with kprobes instead of manual hooks, or KSU modules disabled | Check `CONFIG_KSU_MANUAL_HOOK=y`; `su -c 'pidof zn-daemon'` (the process is `zn-daemon`, not `zn-daemon64`) |
+| Manager shows red "Unsupported / Not integrated" but root works | Manager was just updated or reinstalled; the kernel still holds the old manager registration | Reboot once and reopen the manager. Check `su -c "/data/adb/ksud debug version"` answers |
+| Pink card "manager version N is too low", Superuser/Modules tabs missing, or "Failed to update App Profile" (`dmesg`: `Unsupported profile version`) | Manager uapi is lower than the driver's uapi | Compare the numbers after the dash on the Home card and use a manager that matches; see [MANAGER-COMPAT.md](MANAGER-COMPAT.md). Check: `su -c "dmesg \| grep -i profile"` |
 | Installer says device mismatch | Not an A528 | Do not flash |
 | Installer aborts on verify | Write/verify failure | Nothing was left half-written by design; restore the backup and retry |
 | Play Integrity fails / "Lock bootloader" message | Unlocked bootloader | Expected. Not solvable by the kernel, and not something this project supports bypassing |

@@ -13,7 +13,8 @@ All building is done by GitHub Actions: `.github/workflows/build.yml`.
 | `version` | `v1.0` | Version string used in file names |
 | `kernel_repo` / `kernel_branch` | LineageOS-based sm7325 tree | Kernel source to build |
 | `kernel_commit` | pinned full SHA `7a71935c...` | Pins the kernel source to the commit the tested build used, so a later upstream push cannot silently change your build. Empty = branch tip |
-| `ksun_ref` | pinned commit `e5f5ec9...` | KernelSU-Next commit. setup.sh silently falls back to the default branch if the ref can't be checked out, so the workflow verifies the pin afterwards |
+| `ksun_ref` | pinned commit `465490a...` (driver uapi 5) | KernelSU-Next commit. setup.sh silently falls back to the default branch if the ref can't be checked out, so the workflow verifies the pin afterwards |
+| `manager_uapi` | `5` | uapi level of the manager you run (number after the dash, e.g. `33355-5`). The build fails if the driver differs; empty skips. See [MANAGER-COMPAT.md](MANAGER-COMPAT.md) |
 | `tweaks` | `true` | BBR + fq_codel default |
 | `disable_userfaultfd` | `false` | Optional |
 | `usb_extra` | `false` | Plain RNDIS + ECM |
@@ -25,7 +26,7 @@ All building is done by GitHub Actions: `.github/workflows/build.yml`.
 
 ## What the workflow does
 
-self-tests -> dependencies -> clone kernel -> cache Proton clang -> apply patch -> add KernelSU-Next and verify pin -> configure -> build -> ABI guard -> package -> upload (-> release).
+self-tests -> dependencies -> clone kernel -> cache Proton clang -> apply patch -> add KernelSU-Next, verify pin and driver/manager uapi -> configure -> build -> ABI guard -> package -> upload (-> release).
 
 On a compile failure the log prints the first errors with context.
 

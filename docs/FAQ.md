@@ -29,3 +29,12 @@ Very probably not: the kernel cannot fix the last-mile link. Compare with `snk-n
 
 **Can I build it for another device?**
 The patches are written for this 5.4.302 tree, and the installer checks for an A528. Other devices need their own work and testing.
+
+## Which KernelSU-Next manager should I use?
+
+The one whose uapi number matches the driver: compare the number after the dash on the manager's Home card (kernel card `33327-6` vs manager row `33355-5`). A lower manager number shows "manager version too low" and hides the Superuser/Modules tabs. Details, observed combinations and the rules: [MANAGER-COMPAT.md](MANAGER-COMPAT.md).
+
+- The default driver pin is `465490a` (uapi 5), built to match manager v3.4.2 (33355-5). The previous pin `e5f5ec9` was uapi 6, newer than any released manager.
+- The "New version available" card in the manager is only a notice; it does not change the driver in the kernel.
+- Do not take the driver from the `dev` branch: it depends on kprobes, which did not work on this device.
+- "Mount system: Meta | Not installed" only means no metamodule is installed; it is not an error.
