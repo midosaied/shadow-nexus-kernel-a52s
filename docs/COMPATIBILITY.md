@@ -4,9 +4,10 @@
 
 | Device | ROM | Android | Build | Result |
 |---|---|---|---|---|
-| Galaxy A52s 5G (SM-A528B) | Infinity-X (LineageOS-based) | 17 | v1.0 (built 2026-11-22; kernel commit `7a71935c3`) | Works. `snk-check.sh`: 22 pass / 0 warn / 0 fail |
+| Galaxy A52s 5G (SM-A528B) | Infinity-X (LineageOS-based) | 17 | v1.0 (built 2026-11-22; kernel commit `7a71935c3`) | Works. `snk-check.sh`: 22 pass / 0 warn / 0 fail. Manager v3.4.2 shows "manager too low" (driver uapi 6) |
+| Galaxy A52s 5G (SM-A528B) | Infinity-X (LineageOS-based) | 17 | v1.0.1 (built 2026-12-03; same kernel commit, KernelSU-Next `465490a`) | Works. `snk-check.sh`: 22 pass / 0 warn / 0 fail; manager v3.4.2 Working, uapi 5 = 5 |
 
-KernelSU-Next manager: the tested v1.0 build used driver `e5f5ec9` (uapi 6), for which no released manager matched (v3.4.2 is uapi 5). The default pin is now `465490a` (uapi 5); see [MANAGER-COMPAT.md](MANAGER-COMPAT.md). A device test of that build is pending.
+KernelSU-Next manager: the tested v1.0 build used driver `e5f5ec9` (uapi 6), for which no released manager matched (v3.4.2 is uapi 5). The default pin is now `465490a` (uapi 5); see [MANAGER-COMPAT.md](MANAGER-COMPAT.md). The v1.0.1 build was tested on the device and the manager matches.
 
 ## Not supported
 

@@ -10,7 +10,7 @@ All building is done by GitHub Actions: `.github/workflows/build.yml`.
 
 | Input | Default | Meaning |
 |---|---|---|
-| `version` | `v1.0` | Version string used in file names |
+| `version` | `v1.0.1` | Version string used in file names |
 | `kernel_repo` / `kernel_branch` | LineageOS-based sm7325 tree | Kernel source to build |
 | `kernel_commit` | pinned full SHA `7a71935c...` | Pins the kernel source to the commit the tested build used, so a later upstream push cannot silently change your build. Empty = branch tip |
 | `ksun_ref` | pinned commit `465490a...` (driver uapi 5) | KernelSU-Next commit. setup.sh silently falls back to the default branch if the ref can't be checked out, so the workflow verifies the pin afterwards |
@@ -32,6 +32,6 @@ On a compile failure the log prints the first errors with context.
 
 ## Notes
 
-- Not tested on GitHub's runners in this exact repository layout yet; expect to fix small things on the first run.
-- The v1.0 workflow differs from the tested build only in the pinned KernelSU-Next ref and the optional inputs.
+- The workflow ran successfully on GitHub's runners (v1.0 and v1.0.1-test builds), and the v1.0.1 build was booted on the tested device.
+- v1.0.1 differs from v1.0 in the pinned KernelSU-Next ref (`465490a` instead of `e5f5ec9`); the kernel source commit and patch are unchanged.
 - Your kernel source repo must be one you are allowed to build; this repo never pushes to it.

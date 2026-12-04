@@ -18,7 +18,7 @@ body:
   - type: input
     attributes:
       label: Zip / release you flashed
-      placeholder: "ShadowNexus-A528B-v1.0.zip (SHA-256 checked: yes/no)"
+      placeholder: "ShadowNexus-A528B-v1.0.1.zip (SHA-256 checked: yes/no)"
     validations:
       required: true
   - type: textarea

@@ -5,7 +5,7 @@ on:
     inputs:
       version:
         description: "Version label shown in the installer banner and file names"
-        default: "v1.0"
+        default: "v1.0.1"
       kernel_repo:
         description: "Kernel source repo (Lineage-based tree for sm7325)"
         default: "anhdat1024/android_kernel_samsung_sm7325"
@@ -51,7 +51,7 @@ on:
         default: false
       release_tag:
         description: "Release tag (used only when publish_release is on)"
-        default: "v1.0"
+        default: "v1.0.1"
 
 permissions:
   contents: write   # needed only for publish_release

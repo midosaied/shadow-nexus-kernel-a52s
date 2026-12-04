@@ -4,7 +4,7 @@
 
 # Shadow Nexus Kernel
 
-**SNK v1.0 · Codename OBSIDIAN · by Shadow Engineering**
+**SNK v1.0.1 · Codename OBSIDIAN · by Shadow Engineering**
 
 A KernelSU-Next ready Linux 5.4 kernel for the **Samsung Galaxy A52s 5G (`SM-A528B` / `a52sxq`)**,
 with Zygisk Next + Vector working after a normal reboot, BBR/CAKE networking, TTL/HL tools and a recovery-flashable zip.
@@ -25,10 +25,10 @@ with Zygisk Next + Vector working after a normal reboot, BBR/CAKE networking, TT
 | | |
 |---|---|
 | Brand | SHADOW NEXUS |
-| Kernel | Shadow Nexus Kernel (SNK v1.0, codename OBSIDIAN) |
+| Kernel | Shadow Nexus Kernel (SNK v1.0.1, codename OBSIDIAN) |
 | Developer | Shadow Engineering |
 | Repository | `shadow-nexus-kernel-a52s` |
-| Flashable ZIP | `ShadowNexus-A528B-v1.0.zip` |
+| Flashable ZIP | `ShadowNexus-A528B-v1.0.1.zip` |
 
 The banner slogans are branding, not measurements: the status table below says what is actually verified. The kernel release string (`uname -r`) is intentionally **not** renamed: vendor modules check it and would refuse to load.
 
@@ -58,7 +58,7 @@ The problem it solves: with the usual KernelSU-Next **kprobes** hooking, boot-st
 |---|---|
 | Boot, KernelSU-Next manager, manual-hook symbols and live hook activity | Verified on one device |
 | Zygisk Next + Vector start after a normal reboot | Verified on one device |
-| Manager/driver match (uapi) | Previous pin `e5f5ec9` (uapi 6) did **not** match released manager v3.4.2 (uapi 5): Superuser/Modules tabs hidden. New default pin `465490a` (uapi 5) **pending device verification**. See [docs/MANAGER-COMPAT.md](docs/MANAGER-COMPAT.md) |
+| Manager/driver match (uapi) | Previous pin `e5f5ec9` (uapi 6) did **not** match released manager v3.4.2 (uapi 5): Superuser/Modules tabs hidden. New default pin `465490a` (uapi 5): booted, manager v3.4.2 shows Working with matching uapi (33314-5 / 33355-5), Superuser/Modules tabs present, app profile saved, `snk-check.sh` 22 pass / 0 warn / 0 fail. Verified on one device. See [docs/MANAGER-COMPAT.md](docs/MANAGER-COMPAT.md) |
 | BBR default, CAKE / TTL / HL compiled in, Samsung VID/PID option | Verified on one device (config and runtime) |
 | Recovery installer (backup, repack, verify) | Verified on one device |
 | `snk-check.sh` health check | 22 pass / 0 warn / 0 fail on the tested device |
@@ -82,7 +82,7 @@ See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 ## Install (short version)
 
 1. **Back up your current boot image** (the installer also does, but keep your own copy).
-2. Download `ShadowNexus-A528B-v1.0.zip` and `SHA256SUMS` from [Releases](https://github.com/midosaied/shadow-nexus-kernel-a52s/releases) and check the checksum.
+2. Download `ShadowNexus-A528B-v1.0.1.zip` and `SHA256SUMS` from [Releases](https://github.com/midosaied/shadow-nexus-kernel-a52s/releases) and check the checksum.
 3. Reboot to a custom recovery, flash the zip, reboot.
 4. Run the health check: `su -c "sh snk-check.sh"`.
 

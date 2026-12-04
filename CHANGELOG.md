@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## v1.0.1
 
-- **Default `ksun_ref` moved from `e5f5ec9` (driver uapi 6) to `465490a` (uapi 5)** so the released manager v3.4.2 (33355-5) matches the driver. With uapi 6 the manager showed "manager version too low" and hid the Superuser/Modules tabs. Trade-off: later `legacy` fixes (2026-10-28 .. 2026-11-09) are not included. Device verification of this build: pending.
+- **Default `ksun_ref` moved from `e5f5ec9` (driver uapi 6) to `465490a` (uapi 5)** so the released manager v3.4.2 (33355-5) matches the driver. With uapi 6 the manager showed "manager version too low" and hid the Superuser/Modules tabs. Trade-off: later `legacy` fixes (2026-10-28 .. 2026-11-09) are not included. Verified on one device: boots, manager v3.4.2 shows Working with matching uapi (`33314-5` / `33355-5`), Superuser/Modules tabs present, App Profile saved for a module app, `snk-check.sh` 22 pass / 0 warn / 0 fail.
 - New workflow input `manager_uapi` (default `5`) and `tools/check_uapi.sh`: the build fails if the driver's uapi differs from the manager's. Driver uapi is recorded in `build-info.txt` and the release notes. New self-test `tests/test_check_uapi.sh`, run by the Checks workflow.
 - New [docs/MANAGER-COMPAT.md](docs/MANAGER-COMPAT.md); FAQ and troubleshooting rewritten around the uapi rule.
 - `snk-check.sh` now verifies the KernelSU driver answers (`ksud debug version`).

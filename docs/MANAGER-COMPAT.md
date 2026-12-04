@@ -18,7 +18,7 @@ The manager app and the driver inside the kernel talk through a versioned interf
 | `e5f5ec9` (2026-11-09, v3.4.0-legacy 33327) | 6 | v3.1.0-105 (33129) | 3 | Working, but app profile save fails (`Unsupported profile version: 3`) |
 | `e5f5ec9` | 6 | v3.4.0 (33294-4) | 4 | Working, "manager too low" |
 | `e5f5ec9` | 6 | v3.4.2 (33355-5) | 5 | Working, "manager too low", Superuser/Modules tabs hidden |
-| `465490a` (2026-10-17, parent of the uapi 6 change) | 5 | v3.4.2 (33355-5) | 5 | Expected to match from source. **Device verification: pending** |
+| `465490a` (2026-10-17, parent of the uapi 6 change) | 5 | v3.4.2 (33355-5) | 5 | **Working, no warning, Superuser/Modules tabs present, app profile saved.** Kernel card shows `33314-5` (verified on one device) |
 
 Why uapi 6: commit `0b17f24` (2026-10-17, "module preinit") bumped the driver to 6 and no released manager had caught up at the time of writing. The default `ksun_ref` is therefore pinned to its parent `465490a` (uapi 5).
 
