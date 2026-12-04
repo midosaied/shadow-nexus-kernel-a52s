@@ -16,4 +16,9 @@ sh "$D/tools/check_uapi.sh" "$T/c.h" >/dev/null 2>&1; [ $? -eq 2 ] || fail "miss
 sh "$D/tools/check_uapi.sh" "$T/none.h" >/dev/null 2>&1; [ $? -eq 2 ] || fail "missing file should exit 2"
 # the pinned ksun_ref default must be a full 40-hex SHA
 grep -A2 'ksun_ref:' "$D/.github/workflows/build.yml" | grep -qE 'default: "[0-9a-f]{40}"' || fail "ksun_ref default is not a 40-hex SHA"
+# every patch the workflow applies to KernelSU-Next must exist
+for p in $(grep -o 'patches/ksun-[a-z-]*\.patch' "$D/.github/workflows/build.yml" | sort -u); do
+  [ -f "$D/$p" ] || fail "workflow references missing $p"
+done
+echo "ksun patch references: OK"
 echo "check_uapi self-test: OK"

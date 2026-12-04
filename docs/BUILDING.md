@@ -15,6 +15,7 @@ All building is done by GitHub Actions: `.github/workflows/build.yml`.
 | `kernel_commit` | pinned full SHA `7a71935c...` | Pins the kernel source to the commit the tested build used, so a later upstream push cannot silently change your build. Empty = branch tip |
 | `ksun_ref` | pinned commit `465490a...` (driver uapi 5) | KernelSU-Next commit. setup.sh silently falls back to the default branch if the ref can't be checked out, so the workflow verifies the pin afterwards |
 | `manager_uapi` | `5` | uapi level of the manager you run (number after the dash, e.g. `33355-5`). The build fails if the driver differs; empty skips. See [MANAGER-COMPAT.md](MANAGER-COMPAT.md) |
+| `manager_fix` | `true` | Applies `patches/ksun-manager-recrown-fix.patch` to KernelSU-Next (re-register the manager after uninstall/reinstall without a reboot). The workflow checks the patch applies cleanly |
 | `tweaks` | `true` | BBR + fq_codel default |
 | `disable_userfaultfd` | `false` | Optional |
 | `usb_extra` | `false` | Plain RNDIS + ECM |

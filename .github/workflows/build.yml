@@ -21,6 +21,10 @@ on:
       manager_uapi:
         description: "uapi level of the KernelSU-Next manager you run (the number after the dash in its version, e.g. 33355-5). Build fails if the driver differs. Empty = skip the check"
         default: "5"
+      manager_fix:
+        description: "Apply patches/ksun-manager-recrown-fix.patch: re-register the manager after uninstall/reinstall without a reboot"
+        type: boolean
+        default: true
       tweaks:
         description: "Network tweaks: BBR + fq_codel default"
         type: boolean
@@ -126,6 +130,13 @@ jobs:
           echo "KSUN_UAPI=$(sh "$GITHUB_WORKSPACE/tools/check_uapi.sh" "$HDR" | sed 's/.*: //')" >> "$GITHUB_ENV"
           echo "KERNEL_COMMIT=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
 
+      - name: Apply KernelSU-Next manager re-register fix
+        if: ${{ inputs.manager_fix }}
+        working-directory: kernel
+        # The driver cached the manager apk path before verifying it, so a reinstall that raced with the
+        # package scan left the manager unregistered until the next reboot. See docs/HOW-IT-WORKS.md.
+        run: git -C KernelSU-Next apply --check "$GITHUB_WORKSPACE/patches/ksun-manager-recrown-fix.patch" && git -C KernelSU-Next apply "$GITHUB_WORKSPACE/patches/ksun-manager-recrown-fix.patch"
+
       - name: Configure
         working-directory: kernel
         run: |
@@ -215,6 +226,7 @@ jobs:
             echo "date          : ${DATE}"
             echo "kernel source : ${{ inputs.kernel_repo }} @ ${{ inputs.kernel_branch }} (${KERNEL_COMMIT})"
             echo "KernelSU-Next : ${KSUN_COMMIT} (driver uapi ${KSUN_UAPI}; use a manager with the same number after the dash)"
+            echo "manager fix   : ${{ inputs.manager_fix }}"
             echo "options       : tweaks=${{ inputs.tweaks }} userfaultfd_disabled=${{ inputs.disable_userfaultfd }} usb_extra=${{ inputs.usb_extra }} wq_power_efficient=${{ inputs.wq_power_efficient }} mglru=${{ inputs.mglru }}"
             echo "${KREL}"
           } > pkg/build-info.txt

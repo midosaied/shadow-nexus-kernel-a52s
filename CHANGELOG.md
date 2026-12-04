@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New `patches/ksun-manager-recrown-fix.patch` (input `manager_fix`, default on): the KernelSU-Next driver cached the manager apk path as soon as it saw `base.apk`, before verifying it. If the first package scan during a reinstall ran before the apk was complete, every later scan hit "manager apk path unchanged, skip search!" and the manager stayed unregistered ("Unsupported | Not integrated") until the next reboot. The path is now cached only after the manager is crowned, and a cached path is never trusted while no valid manager is registered. **Not yet built or tested on a device.**
+
 ## v1.0.1
 
 - **Default `ksun_ref` moved from `e5f5ec9` (driver uapi 6) to `465490a` (uapi 5)** so the released manager v3.4.2 (33355-5) matches the driver. With uapi 6 the manager showed "manager version too low" and hid the Superuser/Modules tabs. Trade-off: later `legacy` fixes (2026-10-28 .. 2026-11-09) are not included. Verified on one device: boots, manager v3.4.2 shows Working with matching uapi (`33314-5` / `33355-5`), Superuser/Modules tabs present, App Profile saved for a module app, `snk-check.sh` 22 pass / 0 warn / 0 fail.

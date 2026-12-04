@@ -62,6 +62,12 @@ Hiding the new fields from `genksyms` (`#ifndef __GENKSYMS__`) would make the gu
 4. checks size and the `ANDROID!` header;
 5. writes with `dd` and verifies with an md5 comparison; aborts without writing if any check fails.
 
+## 9. Manager re-registration fix (`ksun-manager-recrown-fix.patch`, input `manager_fix`)
+
+The KernelSU-Next driver finds its manager by scanning `/data/app` for the manager package's `base.apk` whenever `/data/system/packages.list` changes, verifies the signature, and then registers ("crowns") the app. In `kernel/manager/throne_tracker.c` the apk path was cached as soon as `base.apk` was seen, **before** verification. If the first scan during a reinstall ran while the apk was incomplete, nothing was crowned but the path stayed cached; every later scan then logged `manager apk path unchanged, skip search!` and returned, so the manager stayed unregistered ("Unsupported | Not integrated") until a reboot cleared the cache.
+
+The patch caches the path only after the manager is crowned, and clears a cached path whenever no valid manager is registered, so the next package scan searches again. It changes no exported symbol and no struct, so the ABI guard is unaffected. Device verification: see the changelog.
+
 ## Honest note
 
 The earlier crash of Vector (an `mprotect`-related tombstone) disappeared after switching to manual hooks, but the exact root cause was **not proven**. The manual-hook build is a verified working configuration, not a root-cause analysis.
