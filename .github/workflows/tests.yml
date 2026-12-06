@@ -21,6 +21,22 @@ jobs:
           sh tests/test_abi_check.sh
           sh tests/test_tuning.sh
           sh tests/test_check_uapi.sh
+          sh tests/test_installer.sh
+
+      - name: KernelSU-Next pin consistency (driver uapi vs manager_uapi, patch still applies)
+        run: |
+          read -r REF UAPI < <(python3 -c "
+          import yaml
+          d = yaml.safe_load(open('.github/workflows/build.yml'))
+          i = (d.get('on') or d.get(True))['workflow_dispatch']['inputs']
+          print(i['ksun_ref']['default'], i['manager_uapi']['default'])")
+          echo "default ksun_ref=$REF manager_uapi=$UAPI"
+          mkdir ksun && cd ksun
+          git init -q && git remote add origin https://github.com/KernelSU-Next/KernelSU-Next
+          git fetch -q --depth=1 origin "$REF" && git checkout -q FETCH_HEAD
+          sh ../tools/check_uapi.sh uapi/supercall.h "$UAPI"
+          git apply --check ../patches/ksun-manager-recrown-fix.patch
+          echo "ksun pin OK"
 
       - name: Repository sanity
         run: |

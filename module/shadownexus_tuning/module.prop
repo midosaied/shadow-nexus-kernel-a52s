@@ -1,6 +1,6 @@
 id=shadownexus_tuning
 name=Shadow Nexus Tuning
-version=v1.0.1
+version=v1.0.2
 versionCode=1
 author=Shadow Engineering
 description=Optional, conservative runtime tuning for Shadow Nexus Kernel (read-ahead, swappiness, optional zram algorithm). Config: /data/adb/shadownexus/tuning.conf

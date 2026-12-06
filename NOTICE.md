@@ -12,7 +12,7 @@ The flashable zip contains a compiled kernel image (`Image.gz`) plus the install
 - Our changes to it: the patches in [`patches/`](patches/), applied by the workflow.
 - KernelSU-Next: fetched at the commit pinned by `ksun_ref` in `.github/workflows/build.yml`. GPL-2.0.
 - Build configuration: the embedded kernel config is readable on a device via `/proc/config.gz`; the workflow shows every option it sets.
-- Toolchain: Proton clang 13, fetched at build time.
+- Toolchain: Proton clang 13 (`kdrag0n/proton-clang`, commit pinned as `CLANG_SHA` in the workflow), fetched at build time. The installer bundles `magiskboot` and `busybox` from `osm0sis/AnyKernel3` at the commit pinned as `AK3_SHA`; both commits are listed in the zip's `build-info.txt`.
 
 To rebuild, follow [docs/BUILDING.md](docs/BUILDING.md).
 

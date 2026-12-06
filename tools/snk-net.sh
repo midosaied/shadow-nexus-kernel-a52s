@@ -1,7 +1,7 @@
 #!/bin/sh
 # Shadow Nexus Kernel - network benchmark (run in Termux, no root needed).
 # Usage: sh snk-net.sh <label>        e.g.  sh snk-net.sh before   /   sh snk-net.sh after
-# Needs: pkg install curl iputils (or any ping that supports -i)
+# Needs: curl (pkg install curl) and a ping that supports -i (Android ships /system/bin/ping; else pkg install inetutils)
 # Measures: idle latency/jitter/loss, download speed, and latency UNDER LOAD
 # (the difference is bufferbloat; this is what fq_codel/CAKE are meant to improve).
 # Uses Cloudflare's public speed endpoint. Run each label 3 times and compare the medians.
@@ -12,7 +12,7 @@ URL=${URL:-https://speed.cloudflare.com/__down?bytes=50000000}
 OUT=${OUT:-$HOME/snk-net-results.txt}
 
 command -v curl >/dev/null 2>&1 || { echo "curl missing: pkg install curl"; exit 2; }
-command -v ping >/dev/null 2>&1 || { echo "ping missing: pkg install iputils"; exit 2; }
+command -v ping >/dev/null 2>&1 || { echo "ping missing: use /system/bin/ping or pkg install inetutils"; exit 2; }
 
 pingstat() {  # $1 = count ; prints "avg_ms mdev_ms loss_pct"
   ping -c "$1" -i 0.3 "$HOST" 2>/dev/null | awk '

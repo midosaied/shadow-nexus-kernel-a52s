@@ -1,8 +1,15 @@
 # Changelog
 
-## Unreleased
+## v1.0.2
 
-- New `patches/ksun-manager-recrown-fix.patch` (input `manager_fix`, default on): the KernelSU-Next driver cached the manager apk path as soon as it saw `base.apk`, before verifying it. If the first package scan during a reinstall ran before the apk was complete, every later scan hit "manager apk path unchanged, skip search!" and the manager stayed unregistered ("Unsupported | Not integrated") until the next reboot. The path is now cached only after the manager is crowned, and a cached path is never trusted while no valid manager is registered. **Not yet built or tested on a device.**
+- **Manager re-registration fix** (`patches/ksun-manager-recrown-fix.patch`, input `manager_fix`, default on): the KernelSU-Next driver cached the manager apk path as soon as it saw `base.apk`, before verifying it. If the first package scan during a reinstall ran before the apk was complete, every later scan hit "manager apk path unchanged, skip search!" and the manager stayed unregistered ("Unsupported | Not integrated") until the next reboot. The path is now cached only after the manager is crowned, and a cached path is never trusted while no valid manager is registered. Verified on one device: uninstalling and reinstalling the manager no longer needs a reboot (v1.0.2-test build).
+- Installer: a failed write no longer claims "Nothing was written to your boot partition" (it now says the partition may be damaged and not to reboot); a visible warning when no boot backup could be saved.
+- Workflow hardening: inputs are validated before use (`ksun_ref` must be a full 40-char SHA), `curl -f` + `pipefail` for the KernelSU-Next setup script, Proton clang, AnyKernel3 (magiskboot/busybox) and the release action are pinned to commits and recorded in `build-info.txt`, `timeout-minutes`, `concurrency`, `fail_on_unmatched_files`, `test_check_uapi.sh` in the build self-tests.
+- Checks workflow: new step that fetches the pinned KernelSU-Next commit and verifies its driver uapi equals the default `manager_uapi` and that the manager patch still applies, so a bad pin is caught on push instead of at the next build.
+- `snk-check.sh`: warns on KernelSU app-profile errors in `dmesg` (manager older than driver); layout fix.
+- `snk-net.sh` / docs: wrong `iputils` package hint replaced.
+- New `tests/test_installer.sh` (stub-tool smoke test of the recovery installer: wrong device, success, missing backup, write failure, verify mismatch), run by both workflows. The installer got small test hooks (`WORK_OVERRIDE`, `BACKUP_DIRS`).
+- New `.gitattributes` (LF for scripts/docs, `-text` for patches) — CONTRIBUTING already claimed it existed. Docs corrected: installer failure behaviour, FAQ example numbers, contributor test command.
 
 ## v1.0.1
 

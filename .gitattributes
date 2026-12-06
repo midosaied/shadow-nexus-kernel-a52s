@@ -1,2 +1,7 @@
+# Scripts, workflows and docs must keep LF (Android's sh breaks on CRLF).
 * text=auto eol=lf
+# Patches target a source tree that has CRLF files: never rewrite their line endings.
+*.patch -text
 *.png binary
+*.gz binary
+*.zip binary

@@ -17,7 +17,7 @@ Download `ShadowNexus-A528B-<version>.zip` and `SHA256SUMS` from the Releases pa
 
 ```powershell
 # Windows PowerShell
-Get-FileHash .\ShadowNexus-A528B-v1.0.1.zip -Algorithm SHA256
+Get-FileHash .\ShadowNexus-A528B-v1.0.2.zip -Algorithm SHA256
 ```
 ```sh
 # Linux / Termux

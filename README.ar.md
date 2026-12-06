@@ -4,7 +4,7 @@
 
 # Shadow Nexus Kernel
 
-**SNK v1.0.1 · الاسم الكودي OBSIDIAN · من Shadow Engineering**
+**SNK v1.0.2 · الاسم الكودي OBSIDIAN · من Shadow Engineering**
 
 كيرنال لينكس 5.4 جاهز لـ KernelSU-Next لموبايل **Samsung Galaxy A52s 5G (`SM-A528B` / `a52sxq`)**،
 مع Zygisk Next + Vector شغّالين بعد ريبوت عادي، وشبكة BBR/CAKE، وأدوات TTL/HL، وزيب يتفلّش من الريكفري.
@@ -27,10 +27,10 @@
 | | |
 |---|---|
 | العلامة | SHADOW NEXUS |
-| الكيرنال | Shadow Nexus Kernel (SNK v1.0.1، الاسم الكودي OBSIDIAN) |
+| الكيرنال | Shadow Nexus Kernel (SNK v1.0.2، الاسم الكودي OBSIDIAN) |
 | المطوّر | Shadow Engineering |
 | الريبو | `shadow-nexus-kernel-a52s` |
-| الزيب | `ShadowNexus-A528B-v1.0.1.zip` |
+| الزيب | `ShadowNexus-A528B-v1.0.2.zip` |
 
 شعارات البانر دعاية مش قياسات: جدول الحالة تحت بيقول اللي اتأكد فعلاً. اسم إصدار الكيرنال (`uname -r`) **ماتغيّرش عمداً**: موديولات الفيندور بتتحقق منه وهترفض تتحمّل لو اتغيّر.
 
@@ -50,6 +50,7 @@
 | أهداف `TTL` / `HL` في iptables | تغيير TTL / hop-limit للتثبيت |
 | خيار Samsung USB VID/PID | تحويل معرّفات Google العامة لمعرّفات سامسونج وقت ربط الـ UDC |
 | ABI guard | الـ CI يرفض أي بناء بتتغير فيه CRC للرموز المصدّرة عن baseline سليم (يحمي موديولات الفيندور) |
+| إصلاح تسجيل المدير | مسح مدير KernelSU-Next وتثبيته تاني بيتسجّل من غير ريبوت (`manager_fix`، التفاصيل في [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)) |
 | موديول `shadownexus_tuning` | تظبيط تشغيل اختياري (read-ahead) |
 | مثبّت الريكفري | بيعيد تغليف الـ boot **الحالي** بتاعك، ويعمل باك أب قبل الكتابة، ويتحقق بعدها |
 | سكريبتات فحص وقياس | `tools/snk-check.sh` و`snk-net.sh` و`snk-battery.sh` ([docs/TESTING.md](docs/TESTING.md)) |
@@ -60,10 +61,11 @@
 |---|---|
 | البوت ومدير KernelSU-Next ورموز الـ hooks ونشاطها الفعلي | اتجرّب على جهاز واحد |
 | Zygisk Next + Vector بعد ريبوت عادي | اتجرّب على جهاز واحد |
+| مسح المدير وتثبيته تاني من غير ريبوت | اتجرّب على جهاز واحد ببناء v1.0.2-test (خيار `manager_fix`) |
 | توافق المدير مع الدرايفر (uapi) | الـ pin القديم `e5f5ec9` (uapi 6) **ماطابقش** المدير المنشور v3.4.2 (uapi 5): تابات Superuser وModules بتختفي. الـ pin الجديد `465490a` (uapi 5): الجهاز بوّت، والمدير v3.4.2 بيظهر Working والـ uapi متطابق (33314-5 / 33355-5)، والتابات موجودة، وحفظ بروفايل التطبيق اشتغل، و`snk-check.sh` 22 نجاح / 0 تحذير / 0 فشل. اتجرّب على جهاز واحد. التفاصيل: [docs/MANAGER-COMPAT.md](docs/MANAGER-COMPAT.md) |
 | BBR الافتراضي، وCAKE وTTL وHL، وخيار VID/PID | اتجرّب على جهاز واحد (إعدادات وتشغيل) |
 | مثبّت الريكفري (باك أب، إعادة تغليف، تحقق) | اتجرّب على جهاز واحد |
-| فحص `snk-check.sh` | 22 نجاح / 0 تحذير / 0 فشل على الجهاز المجرّب |
+| فحص `snk-check.sh` | 23 نجاح / 0 تحذير / 0 فشل بسكريبت v1.0.1 على بناء الـ release v1.0.1 (العدد بيتغيّر لما بنضيف فحوصات) |
 | بناء الـ CI | اشتغل بنجاح على GitHub Actions، والبناء الناتج بيبوّت على الجهاز |
 | ABI baseline + guard | الـ baseline متصدّر من بناء اتجرّب، وتشغيلات CI بعدها عدّت بدون أي فرق |
 | موديول التيونينج | اتجرّب على جهاز واحد: read-ahead من 128 لـ 512 على `sda`-`sdf` بدون أخطاء. خيارات swappiness / VFS / zram فاضية افتراضياً و**ماتجرّبتش** |
@@ -84,7 +86,7 @@
 ## التثبيت (مختصر)
 
 1. **خد نسخة احتياطية من الـ boot الحالي** (المثبّت بيعمل برضو بس احتفظ بنسختك).
-2. نزّل `ShadowNexus-A528B-v1.0.1.zip` و`SHA256SUMS` من [Releases](https://github.com/midosaied/shadow-nexus-kernel-a52s/releases) وتأكد من الـ checksum.
+2. نزّل `ShadowNexus-A528B-v1.0.2.zip` و`SHA256SUMS` من [Releases](https://github.com/midosaied/shadow-nexus-kernel-a52s/releases) وتأكد من الـ checksum.
 3. ادخل ريكفري مخصص، فلّش الزيب، واعمل ريبوت.
 4. شغّل فحص الصحة: `su -c "sh snk-check.sh"`.
 
@@ -110,6 +112,7 @@
 
 ## قيود معروفة
 
+- **درايفر KernelSU-Next مثبّت على `465490a` (17 أكتوبر 2026، uapi 5)** عشان المدير المنشور يطابقه، وإصلاحات legacy الأحدث مش داخلة لحد ما ينزل مدير بـ uapi أحدث ([docs/MANAGER-COMPAT.md](docs/MANAGER-COMPAT.md)).
 - **IFB مقفول عمداً**: بيغيّر `struct sk_buff` وبيكسر موديولات الفيندور الجاهزة (بوتلوب).
 - **مفيش إخفاء روت ولا SUSFS ولا حيل attestation.** البوتلودر يفضل مفتوح؛ نتايج Play Integrity القوية والتطبيقات ذات الحماية الصارمة مش هتعدّي. المشروع مش بيساعد في تخطيها.
 - بت Knox اتحرق بفتح البوتلودر ومينفعش يرجع.

@@ -6,5 +6,5 @@
 
 ## Checklist
 - [ ] ABI guard passes (or this PR does not touch the kernel)
-- [ ] `sh tests/test_abi_check.sh` and `sh tests/test_tuning.sh` pass
+- [ ] `for t in tests/test_*.sh; do sh "$t" || break; done` passes
 - [ ] No performance/battery claim without before/after numbers

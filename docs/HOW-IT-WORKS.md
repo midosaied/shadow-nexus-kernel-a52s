@@ -57,10 +57,12 @@ Hiding the new fields from `genksyms` (`#ifndef __GENKSYMS__`) would make the gu
 `installer/update-binary` (shell, uses bundled static `magiskboot` and `busybox`):
 
 1. checks the device model (`A528`);
-2. backs up the current boot partition to `/data/media/0/boot_backup_before_a52kernel.img`;
+2. backs up the current boot partition to `/data/media/0/boot_backup_before_a52kernel.img` (prints a warning if no backup could be saved, for example when `/data` is not mounted in recovery);
 3. unpacks the existing boot image, replaces only the kernel, repacks (ramdisk, cmdline, vendor_boot untouched);
 4. checks size and the `ANDROID!` header;
-5. writes with `dd` and verifies with an md5 comparison; aborts without writing if any check fails.
+5. writes with `dd` and verifies with an md5 comparison. Every check before the write aborts without touching the partition. If the write itself or the read-back verification fails, the partition may be damaged: the installer says so, tells you not to reboot and to flash your backup.
+
+`tests/test_installer.sh` exercises these paths with stub tools (wrong device, success, missing backup, write failure, verify mismatch).
 
 ## 9. Manager re-registration fix (`ksun-manager-recrown-fix.patch`, input `manager_fix`)
 

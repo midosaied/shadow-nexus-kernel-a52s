@@ -5,7 +5,7 @@ on:
     inputs:
       version:
         description: "Version label shown in the installer banner and file names"
-        default: "v1.0.1"
+        default: "v1.0.2"
       kernel_repo:
         description: "Kernel source repo (Lineage-based tree for sm7325)"
         default: "anhdat1024/android_kernel_samsung_sm7325"
@@ -16,7 +16,7 @@ on:
         description: "Pin the kernel source to this full commit SHA (empty = branch tip). Default = the commit the device-tested build used"
         default: "7a71935c393b24dbe23b3caf7eb37cdf64aa820b"
       ksun_ref:
-        description: "KernelSU-Next commit (must come from the 'legacy' line for manual hooks). Default 465490a = driver uapi 5, matches manager v3.4.2"
+        description: "KernelSU-Next full 40-char commit SHA (must come from the 'legacy' line for manual hooks). Default 465490a = driver uapi 5, matches manager v3.4.2"
         default: "465490a26667ba4cf00b3be975a7e28e53978829"
       manager_uapi:
         description: "uapi level of the KernelSU-Next manager you run (the number after the dash in its version, e.g. 33355-5). Build fails if the driver differs. Empty = skip the check"
@@ -55,23 +55,55 @@ on:
         default: false
       release_tag:
         description: "Release tag (used only when publish_release is on)"
-        default: "v1.0.1"
+        default: "v1.0.2"
 
 permissions:
   contents: write   # needed only for publish_release
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-22.04
+    timeout-minutes: 90
     env:
       VERSION: ${{ inputs.version }}
+      # Third-party sources are pinned so a rebuild uses the same toolchain and installer binaries.
+      CLANG_SHA: 9fb011b183fe7e69b04b873ef6533b4b077e3c5e    # kdrag0n/proton-clang
+      AK3_SHA: 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1      # osm0sis/AnyKernel3 (magiskboot, busybox)
     steps:
+      - name: Validate inputs (they are used in shell commands and file names below)
+        env:
+          I_VERSION: ${{ inputs.version }}
+          I_REPO: ${{ inputs.kernel_repo }}
+          I_BRANCH: ${{ inputs.kernel_branch }}
+          I_KCOMMIT: ${{ inputs.kernel_commit }}
+          I_KSUN: ${{ inputs.ksun_ref }}
+          I_MUAPI: ${{ inputs.manager_uapi }}
+          I_TAG: ${{ inputs.release_tag }}
+        run: |
+          chk() {
+            case "$2" in *[[:cntrl:]]*) echo "::error::invalid $1 (control characters)"; exit 1;; esac
+            printf '%s\n' "$2" | grep -qE "$3" || { echo "::error::invalid $1: '$2'"; exit 1; }
+          }
+          chk version      "$I_VERSION" '^[A-Za-z0-9._-]{1,32}$'
+          chk kernel_repo  "$I_REPO"    '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'
+          chk kernel_branch "$I_BRANCH" '^[A-Za-z0-9._/-]+$'
+          [ -z "$I_KCOMMIT" ] || chk kernel_commit "$I_KCOMMIT" '^[0-9a-f]{40}$'
+          chk ksun_ref     "$I_KSUN"    '^[0-9a-f]{40}$'
+          chk manager_uapi "$I_MUAPI"   '^[0-9]*$'
+          chk release_tag  "$I_TAG"     '^[A-Za-z0-9._-]{1,32}$'
+
       - uses: actions/checkout@v4
 
       - name: Self-tests (ABI guard + tuning module)
         run: |
           sh tests/test_abi_check.sh
           sh tests/test_tuning.sh
+          sh tests/test_check_uapi.sh
+          sh tests/test_installer.sh
 
       - name: Install deps
         run: |
@@ -99,9 +131,15 @@ jobs:
 
       - name: Clone toolchain (Proton clang) and AnyKernel3 tools
         run: |
-          [ -d clang/bin ] || git clone --depth=1 https://github.com/kdrag0n/proton-clang clang
+          if [ ! -d clang/bin ]; then
+            git init -q clang && git -C clang remote add origin https://github.com/kdrag0n/proton-clang
+            git -C clang fetch -q --depth=1 origin "$CLANG_SHA" && git -C clang checkout -q FETCH_HEAD
+            [ "$(git -C clang rev-parse HEAD)" = "$CLANG_SHA" ] || { echo "::error::clang is not at pinned commit"; exit 1; }
+          fi
           rm -rf clang/.git
-          git clone --depth=1 https://github.com/osm0sis/AnyKernel3 ak3
+          git init -q ak3 && git -C ak3 remote add origin https://github.com/osm0sis/AnyKernel3
+          git -C ak3 fetch -q --depth=1 origin "$AK3_SHA" && git -C ak3 checkout -q FETCH_HEAD
+          [ "$(git -C ak3 rev-parse HEAD)" = "$AK3_SHA" ] || { echo "::error::AnyKernel3 is not at pinned commit"; exit 1; }
 
       - name: Apply patches (manual KernelSU hooks, path_umount backport, Samsung MTP IDs)
         working-directory: kernel
@@ -116,7 +154,8 @@ jobs:
       - name: Add KernelSU-Next
         working-directory: kernel
         run: |
-          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/${{ inputs.ksun_ref }}/kernel/setup.sh" | bash -s ${{ inputs.ksun_ref }}
+          set -o pipefail
+          curl -fLSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/${{ inputs.ksun_ref }}/kernel/setup.sh" | bash -s ${{ inputs.ksun_ref }}
           REF="${{ inputs.ksun_ref }}"
           GOT=$(git -C KernelSU-Next rev-parse HEAD)
           # setup.sh silently falls back to the default branch if the checkout fails -> verify a pinned commit
@@ -227,6 +266,7 @@ jobs:
             echo "kernel source : ${{ inputs.kernel_repo }} @ ${{ inputs.kernel_branch }} (${KERNEL_COMMIT})"
             echo "KernelSU-Next : ${KSUN_COMMIT} (driver uapi ${KSUN_UAPI}; use a manager with the same number after the dash)"
             echo "manager fix   : ${{ inputs.manager_fix }}"
+            echo "toolchain     : proton-clang ${CLANG_SHA}  AnyKernel3 ${AK3_SHA}"
             echo "options       : tweaks=${{ inputs.tweaks }} userfaultfd_disabled=${{ inputs.disable_userfaultfd }} usb_extra=${{ inputs.usb_extra }} wq_power_efficient=${{ inputs.wq_power_efficient }} mglru=${{ inputs.mglru }}"
             echo "${KREL}"
           } > pkg/build-info.txt
@@ -253,8 +293,9 @@ jobs:
 
       - name: Publish release
         if: ${{ inputs.publish_release }}
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65  # v2.6.2
         with:
+          fail_on_unmatched_files: true
           tag_name: ${{ inputs.release_tag }}
           name: Shadow Nexus Kernel ${{ inputs.version }}
           files: dist/*

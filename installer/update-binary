@@ -5,7 +5,7 @@
 OUTFD=/proc/self/fd/$2
 ZIPFILE="$3"
 WORK=""
-BOOTPART="${BOOTPART_OVERRIDE:-}"
+BOOTPART="${BOOTPART_OVERRIDE:-}"       # test hooks: BOOTPART_OVERRIDE, WORK_OVERRIDE, BACKUP_DIRS (used by tests/test_installer.sh)
 
 ui_print()     { while [ "$1" ]; do echo "ui_print $1" >> "$OUTFD"; echo "ui_print" >> "$OUTFD"; shift; done; }
 ui_printfile() { unzip -p "$ZIPFILE" "$1" 2>/dev/null | while IFS= read -r l; do ui_print "$l"; done; }
@@ -30,9 +30,9 @@ ui_print "-> boot partition: $BOOTPART"
 
 # work dir (prefer /cache like CrappyKernel, fall back to /tmp)
 mount -o rw,remount -t auto /cache 2>/dev/null
-WORK="/cache/a52kernel"
+WORK="${WORK_OVERRIDE:-/cache/a52kernel}"
 mkdir -p "$WORK" 2>/dev/null && [ -w "$WORK" ] || { WORK="/tmp/a52kernel"; mkdir -p "$WORK"; }
-rm -rf "$WORK"/* 2>/dev/null
+rm -rf "${WORK:?}"/* 2>/dev/null
 
 ui_print "-> Extracting files..."
 unzip -o "$ZIPFILE" "tools/*" "Image.gz" -d "$WORK" >/dev/null 2>&1
@@ -48,11 +48,21 @@ dd if="$BOOTPART" of=boot_orig.img bs=4096 2>/dev/null
 [ -s boot_orig.img ] || abort_flash "could not read boot partition."
 
 # keep a copy of the original so you can restore it
-for d in /data/media/0 /sdcard; do
+BACKUP_OK=0
+for d in ${BACKUP_DIRS:-/data/media/0 /sdcard}; do
   if [ -d "$d" ] && [ -w "$d" ]; then
-    cp boot_orig.img "$d/boot_backup_before_a52kernel.img" 2>/dev/null && ui_print "-> Backup saved: $d/boot_backup_before_a52kernel.img" && break
+    if cp boot_orig.img "$d/boot_backup_before_a52kernel.img" 2>/dev/null && [ -s "$d/boot_backup_before_a52kernel.img" ]; then
+      ui_print "-> Backup saved: $d/boot_backup_before_a52kernel.img"; BACKUP_OK=1; break
+    fi
   fi
 done
+if [ "$BACKUP_OK" != "1" ]; then
+  ui_print " "
+  ui_print "! WARNING: could not save a backup of your boot image"
+  ui_print "! (/data not mounted or encrypted in this recovery?)."
+  ui_print "! Make sure you have your own boot.img / stock firmware before rebooting."
+  ui_print " "
+fi
 set_progress 0.4
 
 ui_print "-> Unpacking boot image..."
@@ -72,7 +82,13 @@ PARTSIZE=$(blockdev --getsize64 "$BOOTPART" 2>/dev/null)
 [ "$("$BB" head -c 8 boot_new.img)" = "ANDROID!" ] || abort_flash "repacked image has no ANDROID! header."
 
 ui_print "-> Flashing boot.img..."
-dd if=boot_new.img of="$BOOTPART" bs=4096 2>/dev/null || abort_flash "write failed (check your boot partition!)."
+if ! dd if=boot_new.img of="$BOOTPART" bs=4096 2>/dev/null; then
+  # abort_flash would claim nothing was written, which is not true after a failed/partial write
+  ui_print " "
+  ui_print "X WRITE FAILED. Your boot partition may be damaged: do NOT reboot."
+  ui_print "X Flash your backup boot image (or stock boot.img) now."
+  exit 1
+fi
 sync
 set_progress 0.9
 

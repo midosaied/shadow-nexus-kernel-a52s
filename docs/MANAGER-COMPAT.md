@@ -27,6 +27,6 @@ Why uapi 6: commit `0b17f24` (2026-10-17, "module preinit") bumped the driver to
 1. Before changing `ksun_ref`, read the new driver's `uapi/supercall.h` (`KERNEL_SU_UAPI_VERSION`) and make sure a released manager with that number exists.
 2. The workflow enforces this: input `manager_uapi` (default `5`) fails the build if the driver differs. Set it to match the manager you run, or empty to skip the check.
 3. `tools/check_uapi.sh <supercall.h> [expected]` does the same check by hand.
-4. After a manager update or reinstall, **reboot once** before judging the manager: right after an update the Home card can show the red "Unsupported | Not integrated" card until the next boot.
+4. On v1.0.1 and older builds, **reboot once** after a manager update or reinstall: the Home card could stay on the red "Unsupported | Not integrated" card until the next boot (a driver bug). Builds with `manager_fix` (v1.0.2 and later, default on) re-register on their own; see [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
 5. Use the manager's "Main" build; do not take the driver from the `dev` branch (it depends on kprobes, which is not usable on this device).
 6. Kernel bug fixes versus manager compatibility is a trade-off: `465490a` lacks the `legacy` fixes made after 2026-10-17 (for example SELinux policy locking, init.rc bind mounts, file reference balancing). Move to a newer `ksun_ref` when a manager release with the matching uapi exists, then re-run the ABI guard, boot test and `snk-check.sh`.
