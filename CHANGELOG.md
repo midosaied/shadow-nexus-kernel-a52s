@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (tuning module)
+
+- `shadownexus_tuning`: read-ahead is now also written to the block device that holds `/data` (resolved from `/proc/mounts`; `dm-*` on encrypted phones). Before, only `sd*`/`mmcblk*` were touched, and on the tested device `/data` is `dm-44`, so reads of app data were not affected. Probe output from the device: `dm-44` and all `sd*` were at 128.
+- New zram options (all off by default): `ZRAM_SIZE_PCT` (25-100 % of RAM), `ZRAM_MEM_LIMIT_PCT` (10-80 %, hard cap on RAM used by zram), existing `ZRAM_ALGO`. zram is now re-created **early** (right after the ROM enables it, before boot completes) instead of after boot, so the swap-in-use guard no longer skips it by default. After `reset` the current algorithm is re-applied, and if the new size cannot be set the old size is restored so the device never ends up without swap.
+- `tools/snk-mem-probe.sh`: read-only probe of RAM, swap, zram, `/data` device and PSI, plus an optional `bench` mode that measures sequential read speed for several read-ahead values and restores the original value.
+- `tests/test_tuning.sh`: cases for the `/data` read-ahead, size and mem-limit percentages, out-of-range values, mem-limit too small, swap not present.
+
 ## v1.0.2
 
 - **Manager re-registration fix** (`patches/ksun-manager-recrown-fix.patch`, input `manager_fix`, default on): the KernelSU-Next driver cached the manager apk path as soon as it saw `base.apk`, before verifying it. If the first package scan during a reinstall ran before the apk was complete, every later scan hit "manager apk path unchanged, skip search!" and the manager stayed unregistered ("Unsupported | Not integrated") until the next reboot. The path is now cached only after the manager is crowned, and a cached path is never trusted while no valid manager is registered. Verified on one device: uninstalling and reinstalling the manager no longer needs a reboot (v1.0.2-test build).

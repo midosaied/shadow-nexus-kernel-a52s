@@ -6,8 +6,11 @@ svc="$here/../module/shadownexus_tuning/service.sh"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
 mkfake() {
-  rm -rf "$tmp/root"; mkdir -p "$tmp/root/sys/block/sda/queue" "$tmp/root/sys/block/zram0" "$tmp/root/proc/sys/vm" "$tmp/bin"
+  rm -rf "$tmp/root"; mkdir -p "$tmp/root/sys/block/sda/queue" "$tmp/root/sys/block/zram0" "$tmp/root/sys/block/dm-44/queue" "$tmp/root/proc/sys/vm" "$tmp/bin"
   echo 128 > "$tmp/root/sys/block/sda/queue/read_ahead_kb"
+  echo 128 > "$tmp/root/sys/block/dm-44/queue/read_ahead_kb"
+  echo "/dev/block/dm-44 /data f2fs rw 0 0" > "$tmp/root/proc/mounts"
+  printf 'MemTotal:        7528552 kB\nMemFree: 100 kB\n' > "$tmp/root/proc/meminfo"
   echo 60  > "$tmp/root/proc/sys/vm/swappiness"
   echo 100 > "$tmp/root/proc/sys/vm/vfs_cache_pressure"
   echo "lzo [lzo-rle] lz4 zstd" > "$tmp/root/sys/block/zram0/comp_algorithm"
@@ -25,6 +28,7 @@ fail() { echo "FAIL: $1"; cat "$tmp/log"; exit 1; }
 # 1) no config -> only safe default read-ahead 512, nothing else touched
 mkfake; rm -f "$tmp/conf"; run
 [ "$(val sys/block/sda/queue/read_ahead_kb)" = 512 ] || fail "default read_ahead"
+[ "$(val sys/block/dm-44/queue/read_ahead_kb)" = 512 ] || fail "read_ahead must reach the /data device (dm-44)"
 [ "$(val proc/sys/vm/swappiness)" = 60 ] || fail "swappiness must be untouched"
 [ ! -s "$tmp/cmds" ] || fail "no swap commands expected"
 
@@ -57,5 +61,26 @@ mkfake; printf 'ZRAM_ALGO=deflate\n' > "$tmp/conf"; run
 # 7) algorithm not offered by kernel -> skipped
 mkfake; echo "lzo [lzo-rle]" > "$tmp/root/sys/block/zram0/comp_algorithm"; printf 'ZRAM_ALGO=zstd\n' > "$tmp/conf"; run
 [ ! -s "$tmp/cmds" ] || fail "unavailable algo must be skipped"
+
+# 8) zram size 75% + mem limit 40%: disksize and mem_limit written, priority kept
+mkfake; printf 'READ_AHEAD_KB=\nZRAM_SIZE_PCT=75\nZRAM_MEM_LIMIT_PCT=40\n' > "$tmp/conf"; run
+WANT=$((7528552 * 1024 / 100 * 75)); LIM=$((7528552 * 1024 / 100 * 40))
+[ "$(val sys/block/zram0/disksize)" = "$WANT" ] || fail "disksize must be 75% of RAM ($WANT)"
+[ "$(val sys/block/zram0/mem_limit)" = "$LIM" ] || fail "mem_limit must be 40% of RAM ($LIM)"
+[ "$(val sys/block/zram0/comp_algorithm)" = "lzo-rle" ] || fail "current algorithm must be re-applied after reset when ZRAM_ALGO is empty"
+grep -q '^swapon -p 32758 /dev/block/zram0' "$tmp/cmds" || fail "swapon with original priority expected"
+
+# 9) out-of-range percentages are ignored (nothing runs)
+mkfake; printf 'READ_AHEAD_KB=\nZRAM_SIZE_PCT=500\nZRAM_MEM_LIMIT_PCT=5\n' > "$tmp/conf"; run
+[ ! -s "$tmp/cmds" ] || fail "bad percentages must not touch zram"
+
+# 10) mem limit too small for the disksize is dropped, size still applied
+mkfake; printf 'READ_AHEAD_KB=\nZRAM_SIZE_PCT=100\nZRAM_MEM_LIMIT_PCT=10\n' > "$tmp/conf"; run
+[ ! -e "$tmp/root/sys/block/zram0/mem_limit" ] || fail "too-small mem_limit must be ignored"
+[ "$(val sys/block/zram0/disksize)" = "$((7528552 * 1024 / 100 * 100))" ] || fail "size 100% expected"
+
+# 11) swap never appears -> skipped, boot not blocked
+mkfake; : > "$tmp/root/proc/swaps"; printf 'READ_AHEAD_KB=\nZRAM_SIZE_PCT=75\n' > "$tmp/conf"; run
+[ ! -s "$tmp/cmds" ] || fail "no zram swap -> nothing to do"
 
 echo "tuning self-test: OK"
