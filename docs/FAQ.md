@@ -19,7 +19,7 @@ Vendor modules check that string. Renaming it would stop them from loading. The 
 No. KernelSU-Next works without them. They are verified to start automatically on this kernel, which was the original goal.
 
 **Do I need the tuning module?**
-No, it is optional. By default it only raises block-device read-ahead to 512 KB.
+No, it is optional. By default it only raises block-device read-ahead to 1024 KB.
 
 **How do I go back to the old kernel?**
 Restore the boot backup (see [INSTALL.md](INSTALL.md)) or flash your ROM's original boot image.

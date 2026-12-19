@@ -20,13 +20,25 @@ write_val() {
   if echo "$v" > "$f" 2>/dev/null; then log "ok    $f: $old -> $(cat "$f" 2>/dev/null)"; else log "fail  $f (could not write $v)"; fi
 }
 
+# swapon with a priority: busybox swapon has no -p (seen on a real device), toybox has. Try both, then
+# plain swapon, and always report whether the zram swap really ended up active.
+SYS_SWAPON=${SHADOWNEXUS_SYS_SWAPON:-/system/bin/swapon}
+zram_swapon() {  # $1 = priority (may be empty)
+  if [ -n "$1" ]; then
+    swapon -p "$1" /dev/block/zram0 2>/dev/null && return 0
+    [ -x "$SYS_SWAPON" ] && "$SYS_SWAPON" -p "$1" /dev/block/zram0 2>/dev/null && return 0
+    log "zram: swapon -p not accepted, using plain swapon"
+  fi
+  swapon /dev/block/zram0 >>"$LOG" 2>&1
+}
+
 is_uint() { case "$1" in ''|*[!0-9]*) return 1;; *) return 0;; esac; }
 
 : > "$LOG"
 log "Shadow Nexus Tuning start (kernel $(uname -r))"
 
 # defaults (used when no user config exists)
-READ_AHEAD_KB=512; SWAPPINESS=; VFS_CACHE_PRESSURE=; ZRAM_ALGO=; ZRAM_MAX_USED_MB=300
+READ_AHEAD_KB=1024; SWAPPINESS=; VFS_CACHE_PRESSURE=; ZRAM_ALGO=; ZRAM_MAX_USED_MB=300
 ZRAM_SIZE_PCT=; ZRAM_MEM_LIMIT_PCT=
 if [ -f "$CONF" ]; then
   # shellcheck disable=SC1090
@@ -94,8 +106,14 @@ if [ "$want_zram" = "1" ] && { [ -n "$ZRAM_ALGO" ] || [ -n "$ZRAM_SIZE_PCT" ] ||
         echo "$old_size" > "$Z/disksize" 2>>"$LOG"
       fi
       mkswap /dev/block/zram0 >>"$LOG" 2>&1
-      if [ -n "$prio" ]; then swapon -p "$prio" /dev/block/zram0 >>"$LOG" 2>&1; else swapon /dev/block/zram0 >>"$LOG" 2>&1; fi
-      log "zram: now $(cat "$Z/comp_algorithm") size $(cat "$Z/disksize")"
+      zram_swapon "$prio"
+      if grep -q zram0 "$ROOT/proc/swaps" 2>/dev/null; then
+        log "zram: now $(cat "$Z/comp_algorithm") size $(cat "$Z/disksize"), swap ACTIVE"
+      else
+        log "zram: WARNING swap is NOT active after swapon, retrying"
+        swapon /dev/block/zram0 >>"$LOG" 2>&1
+        grep -q zram0 "$ROOT/proc/swaps" 2>/dev/null && log "zram: swap ACTIVE after retry" || log "zram: ERROR swap still OFF: run  swapon /dev/block/zram0"
+      fi
     else
       log "zram: swapoff failed, left untouched"
     fi

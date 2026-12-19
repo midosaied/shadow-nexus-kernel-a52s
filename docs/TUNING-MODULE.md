@@ -1,6 +1,6 @@
 # shadownexus_tuning (KernelSU module)
 
-**Status: verified on one device (Galaxy A52s 5G).** With the default config it raised `read_ahead_kb` from 128 to 512 on `sda`-`sdf`, with no errors. The swappiness, VFS pressure and zram options are empty by default and have **not** been tested on a device. No performance claims are made.
+**Status: verified on one device (Galaxy A52s 5G).** With the default config it raised `read_ahead_kb` from 128 to 512 on `sda`-`sdf` and `dm-44` (the `/data` device); the default is now 1024 after the benchmark below, with no errors. The swappiness, VFS pressure and zram options are empty by default and have **not** been tested on a device. No performance claims are made.
 
 Install `ShadowNexus-Tuning-<ver>.zip` from the KernelSU-Next manager (Modules -> Install from storage).
 
@@ -14,7 +14,7 @@ Default `tuning.conf` ships in the module. To customise, copy it to `/data/adb/s
 
 | Key | Default | Effect |
 |---|---|---|
-| `READ_AHEAD_KB` | `512` | Read-ahead for `sd*`, `mmcblk*` **and the device that holds `/data`** (`dm-*` on encrypted phones) |
+| `READ_AHEAD_KB` | `1024` | Read-ahead for `sd*`, `mmcblk*` **and the device that holds `/data`** (`dm-*` on encrypted phones) |
 | `SWAPPINESS` | empty (unchanged) | `vm.swappiness` |
 | `VFS_CACHE_PRESSURE` | empty (unchanged) | `vm.vfs_cache_pressure` |
 | `ZRAM_ALGO` | empty (unchanged) | **Experimental**: compressor (`lzo`, `lzo-rle`, `lz4`, `zstd`) |
@@ -24,9 +24,23 @@ Default `tuning.conf` ships in the module. To customise, copy it to `/data/adb/s
 
 Empty means "do not touch".
 
+### Read-ahead benchmark (tested phone, `snk-mem-probe.sh bench`)
+
+Sequential read of a 256 MB file on `/data` (`dm-44`, f2fs), cold cache, 3 runs each:
+
+| `read_ahead_kb` | MB/s (runs) | median |
+|---|---|---|
+| 128 | 618, 685, 650 | 650 |
+| 256 | 588, 586, 383 | 586 |
+| 512 | 578, 662, 644 | 644 |
+| 1024 | 708, 762, 737 | 737 |
+| 2048 | 832, 833, 830 | 832 |
+
+512 gave no gain over 128. 1024 is about +13 % and 2048 about +28 % for large sequential reads. This test does **not** measure small random reads (app launch, most daily use), where a bigger read-ahead can waste I/O and page cache, so the default is 1024 rather than 2048. One file, one phone, one session.
+
 ### zram: how and when it runs
 
-Changing size or algorithm needs `swapoff`, `reset`, new settings, `mkswap`, `swapon`. `swapoff` must page everything back into RAM, so it is only safe while little is swapped out. The module therefore does this step **early** (it waits up to 90 s for the ROM to enable zram, then acts at once, before boot completes) and skips it if more than `ZRAM_MAX_USED_MB` is in use. If the new size cannot be set the old one is restored.
+Changing size or algorithm needs `swapoff`, `reset`, new settings, `mkswap`, `swapon`. `swapoff` must page everything back into RAM, so it is only safe while little is swapped out. The module therefore does this step **early** (it waits up to 90 s for the ROM to enable zram, then acts at once, before boot completes) and skips it if more than `ZRAM_MAX_USED_MB` is in use. If the new size cannot be set the old one is restored. Afterwards the module verifies that zram is back in `/proc/swaps` and writes `swap ACTIVE` (or `ERROR swap still OFF`) to the log; check for that line after the first boot with these options.
 
 ### Choosing values (from a real probe of the tested phone)
 
@@ -35,7 +49,7 @@ Changing size or algorithm needs `swapoff`, `reset`, new settings, `mkswap`, `sw
 A balanced starting point (untested on a device, so try it alone and watch):
 
 ```
-READ_AHEAD_KB=512
+READ_AHEAD_KB=1024
 ZRAM_SIZE_PCT=75
 ZRAM_MEM_LIMIT_PCT=40
 ZRAM_ALGO=

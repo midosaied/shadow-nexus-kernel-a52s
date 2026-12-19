@@ -21,14 +21,14 @@ mkfake() {
   printf '#!/bin/sh\necho 1\n' > "$tmp/bin/getprop"; chmod +x "$tmp/bin/getprop"
   : > "$tmp/cmds"
 }
-run() { PATH="$tmp/bin:$PATH" SHADOWNEXUS_ROOT="$tmp/root" SHADOWNEXUS_CONF="$tmp/conf" SHADOWNEXUS_LOG="$tmp/log" SHADOWNEXUS_WAIT=0 sh "$svc"; }
+run() { SHADOWNEXUS_SYS_SWAPON="$tmp/none" PATH="$tmp/bin:$PATH" SHADOWNEXUS_ROOT="$tmp/root" SHADOWNEXUS_CONF="$tmp/conf" SHADOWNEXUS_LOG="$tmp/log" SHADOWNEXUS_WAIT=0 sh "$svc"; }
 val() { cat "$tmp/root/$1"; }
 fail() { echo "FAIL: $1"; cat "$tmp/log"; exit 1; }
 
-# 1) no config -> only safe default read-ahead 512, nothing else touched
+# 1) no config -> only safe default read-ahead 1024, nothing else touched
 mkfake; rm -f "$tmp/conf"; run
-[ "$(val sys/block/sda/queue/read_ahead_kb)" = 512 ] || fail "default read_ahead"
-[ "$(val sys/block/dm-44/queue/read_ahead_kb)" = 512 ] || fail "read_ahead must reach the /data device (dm-44)"
+[ "$(val sys/block/sda/queue/read_ahead_kb)" = 1024 ] || fail "default read_ahead"
+[ "$(val sys/block/dm-44/queue/read_ahead_kb)" = 1024 ] || fail "read_ahead must reach the /data device (dm-44)"
 [ "$(val proc/sys/vm/swappiness)" = 60 ] || fail "swappiness must be untouched"
 [ ! -s "$tmp/cmds" ] || fail "no swap commands expected"
 
@@ -82,5 +82,19 @@ mkfake; printf 'READ_AHEAD_KB=\nZRAM_SIZE_PCT=100\nZRAM_MEM_LIMIT_PCT=10\n' > "$
 # 11) swap never appears -> skipped, boot not blocked
 mkfake; : > "$tmp/root/proc/swaps"; printf 'READ_AHEAD_KB=\nZRAM_SIZE_PCT=75\n' > "$tmp/conf"; run
 [ ! -s "$tmp/cmds" ] || fail "no zram swap -> nothing to do"
+
+# 12) busybox-style swapon without -p (real device): falls back to plain swapon and swap is verified
+mkfake; printf 'READ_AHEAD_KB=\nZRAM_ALGO=lz4\n' > "$tmp/conf"
+printf '#!/bin/sh\necho "swapon $*" >> "%s/cmds"\ncase "$1" in -p) exit 1;; esac\nexit 0\n' "$tmp" > "$tmp/bin/swapon"; chmod +x "$tmp/bin/swapon"
+run
+grep -qx 'swapon /dev/block/zram0' "$tmp/cmds" || fail "plain swapon fallback expected"
+grep -q 'swap ACTIVE' "$tmp/log" || fail "log must confirm the swap is active"
+
+# 13) swapon never succeeds -> loud error in the log
+mkfake; printf 'READ_AHEAD_KB=\nZRAM_ALGO=lz4\n' > "$tmp/conf"; : > "$tmp/root/proc/swaps.new"
+printf '#!/bin/sh\necho "swapon $*" >> "%s/cmds"\nexit 1\n' "$tmp" > "$tmp/bin/swapon"; chmod +x "$tmp/bin/swapon"
+printf '#!/bin/sh\nsed -i /zram0/d "%s/root/proc/swaps"\necho "swapoff $*" >> "%s/cmds"\n' "$tmp" "$tmp" > "$tmp/bin/swapoff"; chmod +x "$tmp/bin/swapoff"
+run
+grep -q 'swap still OFF' "$tmp/log" || fail "failed swapon must be reported loudly"
 
 echo "tuning self-test: OK"

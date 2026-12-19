@@ -107,6 +107,7 @@
 - [توافق المدير مع الدرايفر](docs/MANAGER-COMPAT.md)
 - [حل المشاكل](docs/TROUBLESHOOTING.md)
 - [ABI guard](docs/ABI-GUARD.md)
+- [الدليل الكامل بالعربي](docs/GUIDE.ar.md)
 - [موديول التيونينج](docs/TUNING-MODULE.md)
 - [سجل التغييرات](CHANGELOG.md) · [المساهمة](CONTRIBUTING.md) · [الأمان](SECURITY.md) · [التراخيص](NOTICE.md)
 

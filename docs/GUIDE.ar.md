@@ -220,7 +220,7 @@ cp /data/adb/modules/shadownexus_tuning/tuning.conf /data/adb/shadownexus/tuning
 
 | الإعداد | الافتراضي | بيعمل إيه |
 |---|---|---|
-| `READ_AHEAD_KB` | `512` | حجم القراءة المسبقة لـ `sd*` و`mmcblk*` **وللجهاز اللي عليه `/data`** (`dm-*` في الموبايلات المشفّرة). القيمة الأصلية عندك 128. |
+| `READ_AHEAD_KB` | `1024` | حجم القراءة المسبقة لـ `sd*` و`mmcblk*` **وللجهاز اللي عليه `/data`** (`dm-*` في الموبايلات المشفّرة). القيمة الأصلية عندك 128. |
 | `SWAPPINESS` | فاضي | قيمة `vm.swappiness` (من 0 لـ 200). |
 | `VFS_CACHE_PRESSURE` | فاضي | قيمة `vm.vfs_cache_pressure`. |
 | `ZRAM_ALGO` | فاضي | **تجريبي.** خوارزمية الضغط: `lzo` أو `lzo-rle` أو `lz4` أو `zstd`. |
@@ -250,7 +250,7 @@ cp /data/adb/modules/shadownexus_tuning/tuning.conf /data/adb/shadownexus/tuning
 **نقطة بداية متوازنة** (ماتجرّبتش على جهاز، جرّبها لوحدها وراقب):
 
 ```
-READ_AHEAD_KB=512
+READ_AHEAD_KB=1024
 ZRAM_SIZE_PCT=75
 ZRAM_MEM_LIMIT_PCT=40
 ZRAM_ALGO=
